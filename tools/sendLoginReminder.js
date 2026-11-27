@@ -2,17 +2,36 @@ const {MongoClient} = require('mongodb');
 const nodemailer = require('nodemailer');
 const config = require('../config_loader');
 
+const dryRun = parseDryRun(process.argv.slice(2));
+
 let client = new MongoClient(config.mongodb.url)
 client.connect().then(async () => {
 	let db = client.db(config.mongodb.dbName);
 	
-	let transporter = nodemailer.createTransport(config.mail.transport);
+	let transporter = dryRun ? null : nodemailer.createTransport(config.mail.transport);
 
 	let maxDate = new Date(Date.now() - config.accountPruning.reminderInterval);
-	const cursor = await db.collection('users').find({lastLogin: {"$lt": maxDate}, "$or": [{loginReminderDate: {"$lt": maxDate}}, {loginReminderDate: undefined}], noDelete: {$ne: true}})
+	// Users who never logged in have no lastLogin; compare signupDate instead.
+	const cursor = await db.collection('users').find({
+		$and: [
+			{$or: [
+				{lastLogin: {$lt: maxDate}},
+				{lastLogin: null, signupDate: {$lt: maxDate}}
+			]},
+			{$or: [{loginReminderDate: {$lt: maxDate}}, {loginReminderDate: undefined}]}
+		],
+		noDelete: {$ne: true}
+	})
 
+	let count = 0;
 	while (await cursor.hasNext()) {
 		let user = await cursor.next()
+		count++;
+		if (dryRun) {
+			console.log(`[dry-run] would send login reminder to ${user.accountEmail} (${user.username}, ${describeActivity(user)}) and set loginReminderDate`);
+			continue;
+		}
+
 		let mail = {
 			from: 'do-not-reply@hamalert.org',
 			to: user.accountEmail,
@@ -36,8 +55,37 @@ The HamAlert team
 		await db.collection('users').updateOne({_id: user._id}, {$set: {loginReminderDate: new Date()}})
 	};
 
+	if (dryRun) {
+		console.log(`[dry-run] ${count} login reminder(s) would be sent`);
+	}
+
 	client.close();
 }).catch((err) => {
 	console.error(err);
 	process.exit(1);
 });
+
+function describeActivity(user) {
+	if (user.lastLogin != null) {
+		return `lastLogin ${formatDate(user.lastLogin)}`;
+	}
+	return `no lastLogin, signupDate ${formatDate(user.signupDate)}`;
+}
+
+function formatDate(value) {
+	return value instanceof Date ? value.toISOString() : String(value);
+}
+
+function parseDryRun(argv) {
+	let dryRun = false;
+	for (let arg of argv) {
+		if (arg === '--dry-run') {
+			dryRun = true;
+		} else {
+			console.error(`Unknown argument: ${arg}`);
+			console.error('Usage: node tools/sendLoginReminder.js [--dry-run]');
+			process.exit(1);
+		}
+	}
+	return dryRun;
+}
