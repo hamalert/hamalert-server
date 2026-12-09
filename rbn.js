@@ -5,7 +5,7 @@ const hamutil = require('./hamutil');
 const {TTLCache} = require('@isaacs/ttlcache');
 const EventEmitter = require('events');
 
-const rbnSpotRegex = /^DX de (\S+):\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+dB\s+(?:(\S+)\s+WPM)?.*(?:CQ|DX)\s+(\d+)Z$/;
+const rbnSpotRegex = /^DX de (\S+):\s*(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+dB\s+(?:(\S+)\s+WPM)?.*(?:CQ|DX)\s+(\d+)Z$/;
 
 class RbnReceiver extends EventEmitter {
 	constructor(iconfig) {
