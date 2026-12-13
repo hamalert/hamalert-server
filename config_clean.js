@@ -491,7 +491,7 @@ config.modeguesser = {
 		{from: 18.111, to: 18.168, mode: 'ssb'},
 		{from: 21.000, to: 21.070, mode: 'cw'},
 		{from: 21.151, to: 21.450, mode: 'ssb'},
-		{from: 24.890, to: 24.914, mode: 'cw'},
+		{from: 24.890, to: 24.915, mode: 'cw'},
 		{from: 24.931, to: 24.990, mode: 'ssb'},
 		{from: 28.000, to: 28.070, mode: 'cw'},
 		{from: 28.300, to: 29.000, mode: 'ssb'},
@@ -499,9 +499,9 @@ config.modeguesser = {
 		{from: 50.000, to: 50.100, mode: 'cw'},
 		{from: 50.100, to: 50.300, mode: 'ssb'},
 		{from: 50.325, to: 50.500, mode: 'ssb'},
-		{from: 10489.505, to: 10489.539, mode: 'cw'},  // QO-100
-		{from: 10489.650, to: 10489.744, mode: 'ssb'}, // QO-100
-		{from: 10489.755, to: 10489.849, mode: 'ssb'}  // QO-100
+		{from: 10489.505, to: 10489.540, mode: 'cw'},  // QO-100
+		{from: 10489.650, to: 10489.745, mode: 'ssb'}, // QO-100
+		{from: 10489.755, to: 10489.850, mode: 'ssb'}  // QO-100
 	],
 	commentPattern: /\b(psk\d*|rtty|jt65|jt9|msk\d*|ft[248]|js8|qra64|iscat|fsk441|t10|sstv|varac|olivia|fst4)\b/i
 };

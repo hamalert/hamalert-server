@@ -20,9 +20,11 @@ class ModeGuesser {
 			}
 		}
 		
-		// Attempt to find mode using band ranges
+		// Band-plan segments are [from, to): the end frequency is the start of the
+		// next segment. A range with from === to is a single channel center.
 		for (let range of config.modeguesser.ranges) {
-			if (range.from <= spot.frequency && range.to >= spot.frequency)
+			let onChannelCenter = range.from === range.to && spot.frequency === range.from;
+			if (onChannelCenter || (range.from <= spot.frequency && spot.frequency < range.to))
 				return range.mode;
 		}
 		
