@@ -17,11 +17,15 @@ class TelnetConnection extends EventEmitter {
 		this.clusterMode = 'classic';
 		this.pendingLines = [];
 
+		// TCP keepalive for NAT and firewalls. Always on for the life of the socket.
+		this.socket.setKeepAlive(true, 60000);
 
 		// Application-layer keepalive: TCP keepalives don't work with all clients
 		// so resend the cluster prompt if we've had nothing to send for the past
 		// config.telnetsrv.keepAliveInterval, to keep the client from disconnecting
-		// an idle link. Disabled when the setting is absent or <= 0.
+		// an idle link. Disabled when the config timeout setting is absent or <= 0.
+		// Keepalive can also be disabled per connection with set/nokeepalive.
+		this.keepAliveEnabled = true;
 		this.keepAliveTimeout = null;
 
 		this.socket.on('error', () => {
@@ -89,6 +93,22 @@ class TelnetConnection extends EventEmitter {
 				matches = line.match(/^set\/(ve7cc|json)$/i);
 				if (matches) {
 					this.clusterMode = matches[1];
+					this.socket.write("Operation successful\r\n");
+					break;
+				}
+
+				matches = line.match(/^(?:set[\/ ]no|unset[\/ ])keepalive$/i);
+				if (matches) {
+					this.keepAliveEnabled = false;
+					this.resetKeepAlive();
+					this.socket.write("Operation successful\r\n");
+					break;
+				}
+
+				matches = line.match(/^set[\/ ]keepalive$/i);
+				if (matches) {
+					this.keepAliveEnabled = true;
+					this.resetKeepAlive();
 					this.socket.write("Operation successful\r\n");
 					break;
 				}
@@ -174,7 +194,11 @@ class TelnetConnection extends EventEmitter {
 			clearTimeout(this.keepAliveTimeout);
 			this.keepAliveTimeout = null;
 		}
-		// No default: if keepAliveInterval is not configured, the keepalive is disabled
+		// Session opt-out (set/nokeepalive, unset/keepalive) and a missing or
+		// non-positive server interval both leave the prompt keepalive off.
+		if (!this.keepAliveEnabled) {
+			return;
+		}
 		const interval = config.telnetsrv.keepAliveInterval;
 		if (!interval || interval <= 0) {
 			return;
