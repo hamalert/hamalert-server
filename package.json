@@ -29,7 +29,7 @@
     "sprintf": "^0.1.5",
     "sprintf-js": "^1.1.2",
     "tweetnacl": "^0.14.5",
-    "unzipper": "^0.9.15",
+    "unzipper": "^0.12.5",
     "xml2js": "^0.6.2"
   },
   "scripts": {
